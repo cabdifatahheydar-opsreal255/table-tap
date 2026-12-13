@@ -105,7 +105,7 @@ async function startServer(): Promise<void> {
 
     const result = store.createOrder(
       parsedTable,
-      items as Array<{ dishId: string; quantity: number; notes?: string }>,
+      items as Array<{ dishId: string; quantity: number; notes?: string; serveCourse?: unknown }>,
       Boolean(isDrinkAddon),
     );
     if ('error' in result) {

@@ -151,6 +151,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Chablis Premier Cru — Bourgogne',
     prep_time: '14 mins',
     dietaryTags: [],
+    imageUrl: '/src/assets/images/dish_escargots_bourgogne_1797175593562.jpg',
     accentNote: 'Burgundy Tradition',
   },
   {
@@ -176,6 +177,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Côtes de Provence Rosé — Cuvée Prestige',
     prep_time: '10 mins',
     dietaryTags: ['Gluten-Free', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/dish_tartare_bar_1797175816555.jpg',
     accentNote: 'Crudo · Riviera',
   },
 
@@ -356,6 +358,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Côtes de Provence Rosé — Cuvée Prestige',
     prep_time: '18 mins',
     dietaryTags: ['Gluten-Free', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/dish_loup_de_mer_1797175593472.jpg',
     accentNote: 'Coastal Grill',
   },
   {
@@ -382,6 +385,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Châteauneuf-du-Pape Rouge',
     prep_time: '16 mins',
     dietaryTags: ['Gluten-Free'],
+    imageUrl: '/src/assets/images/dish_steak_frites_1797175594092.jpg',
     accentNote: 'Brasserie Grill',
   },
   {
@@ -407,6 +411,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Chablis Premier Cru — Bourgogne',
     prep_time: '17 mins',
     dietaryTags: [],
+    imageUrl: '/src/assets/images/dish_sole_meuniere_1797175592901.jpg',
     accentNote: 'Grand Classique',
   },
 
@@ -514,6 +519,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Kir Royal au Champagne',
     prep_time: '10 mins',
     dietaryTags: ['Vegetarian'],
+    imageUrl: '/src/assets/images/dish_tarte_tatin_1797175594193.jpg',
     accentNote: 'Warm Tart',
   },
   {
@@ -538,6 +544,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Kir Royal au Champagne',
     prep_time: '6 mins',
     dietaryTags: ['Gluten-Free', 'Vegetarian'],
+    imageUrl: '/src/assets/images/dish_ile_flottante_1797175597528.jpg',
     accentNote: 'Bistro Sweet',
   },
 
@@ -559,6 +566,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Tarte au Citron de Menton Meringuée',
     prep_time: '3 mins',
     dietaryTags: ['Gluten-Free', 'Vegan', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/drink_kir_royal_1797176072663.jpg',
     isQuickDrink: true,
     accentNote: 'Apéritif · 125ml',
   },
@@ -577,6 +585,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Bouillabaisse Marseillaise',
     prep_time: '2 mins',
     dietaryTags: ['Gluten-Free', 'Vegan', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/drink_provence_rose_1797176074279.jpg',
     isQuickDrink: true,
     accentNote: 'Rosé · 150ml',
   },
@@ -595,6 +604,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Moules Marinières de Méditerranée',
     prep_time: '2 mins',
     dietaryTags: ['Gluten-Free', 'Vegan', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/drink_chablis_1797176076569.jpg',
     isQuickDrink: true,
     accentNote: 'Vin Blanc · 150ml',
   },
@@ -613,6 +623,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Any course',
     prep_time: '2 mins',
     dietaryTags: ['Gluten-Free', 'Vegan', 'Dairy-Free', 'Zero-Proof'],
+    imageUrl: '/src/assets/images/drink_perrier_1797176077038.jpg',
     isQuickDrink: true,
     accentNote: 'Sans Alcool',
   },
@@ -631,6 +642,7 @@ export const MENU_DISHES: Dish[] = [
     pairing: 'Bœuf Bourguignon Tradition',
     prep_time: '2 mins',
     dietaryTags: ['Gluten-Free', 'Vegan', 'Dairy-Free'],
+    imageUrl: '/src/assets/images/drink_chateauneuf_rouge_1797176078141.jpg',
     isQuickDrink: false,
     accentNote: 'Vin Rouge · 150ml',
   },

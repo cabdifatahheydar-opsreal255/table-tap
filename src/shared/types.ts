@@ -40,12 +40,15 @@ export interface TableInfo {
 
 export type OrderStatus = 'received' | 'accepted' | 'cooking' | 'ready' | 'served';
 
+export type ServeCourse = 'starter' | 'main';
+
 export interface OrderItem {
   dishId: string;
   name: string;
   quantity: number;
   price: number;
   prepMinutes?: number;
+  serveCourse?: ServeCourse;
   notes?: string;
   allergens: string[];
 }

@@ -82,3 +82,49 @@ export function playKitchenChime(kind: 'standard' | 'rush'): boolean {
     return false;
   }
 }
+
+/**
+ * Synthesizes a subtle 80mm thermal printer stepper-motor feed + paper tear cue.
+ */
+export function playThermalPrintSound(): boolean {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return false;
+
+    const now = ctx.currentTime;
+    const sampleRate = ctx.sampleRate;
+    const durationSec = 0.42;
+    const buffer = ctx.createBuffer(1, Math.floor(sampleRate * durationSec), sampleRate);
+    const channel = buffer.getChannelData(0);
+
+    for (let i = 0; i < channel.length; i += 1) {
+      const t = i / sampleRate;
+      // Subtle rhythmic stepper bursts simulating thermal head lines advancing
+      const pulse = Math.sin(t * 2 * Math.PI * 38) > -0.2 ? 1 : 0.25;
+      const envelope = t < 0.04 ? t / 0.04 : t > 0.34 ? Math.max(0, (durationSec - t) / 0.08) : 1;
+      channel[i] = (Math.random() * 2 - 1) * pulse * envelope * 0.45;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1650, now);
+    filter.Q.setValueAtTime(1.8, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.065, now);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start(now);
+    noise.stop(now + durationSec + 0.02);
+    return true;
+  } catch {
+    return false;
+  }
+}
+

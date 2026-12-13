@@ -7,6 +7,7 @@ import type {
   Order,
   OrderItem,
   OrderStatus,
+  ServeCourse,
   TableInfo,
   TableStatus,
 } from '../src/shared/types.ts';
@@ -129,6 +130,7 @@ class RestaurantStore {
           quantity: 1,
           price: 15,
           prepMinutes: 16,
+          serveCourse: 'starter',
           allergens: ['dairy', 'gluten', 'sulfites'],
         },
         {
@@ -137,6 +139,7 @@ class RestaurantStore {
           quantity: 1,
           price: 31,
           prepMinutes: 22,
+          serveCourse: 'main',
           allergens: [],
         },
       ],
@@ -259,7 +262,12 @@ class RestaurantStore {
 
   public createOrder(
     tableNumber: number,
-    rawItems: Array<{ dishId: string; quantity: number; notes?: string }>,
+    rawItems: Array<{
+      dishId: string;
+      quantity: number;
+      notes?: string;
+      serveCourse?: unknown;
+    }>,
     isDrinkAddon = false,
   ): { order: Order; table: TableInfo; specialStock: Record<string, number> } | { error: string } {
     const table = this.tables.get(tableNumber);
@@ -284,6 +292,10 @@ class RestaurantStore {
       }
       const notes =
         typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 140) : undefined;
+      const serveCourse: ServeCourse | undefined =
+        raw.serveCourse === 'starter' || raw.serveCourse === 'main'
+          ? raw.serveCourse
+          : undefined;
       const prepMinutes = parsePrepMinutes(dish.prep_time);
       validatedItems.push({
         dishId: dish.id,
@@ -292,6 +304,7 @@ class RestaurantStore {
         price: dish.price,
         prepMinutes,
         allergens: dish.allergens,
+        ...(serveCourse ? { serveCourse } : {}),
         ...(notes ? { notes } : {}),
       });
       const prev = requestedByDish.get(dish.id);

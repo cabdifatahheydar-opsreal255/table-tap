@@ -6,6 +6,7 @@ import type {
   AssistanceAlert,
   Order,
   OrderStatus,
+  ServeCourse,
   TableInfo,
   WsEvent,
 } from '../shared/types';
@@ -38,7 +39,12 @@ export interface RestaurantSocketState {
   error: string | null;
   placeOrder: (
     tableNumber: number,
-    items: Array<{ dishId: string; quantity: number; notes?: string }>,
+    items: Array<{
+      dishId: string;
+      quantity: number;
+      notes?: string;
+      serveCourse?: ServeCourse;
+    }>,
     isDrinkAddon?: boolean,
   ) => Promise<{ ok: true; order: Order } | { ok: false; error: string }>;
   callWaiter: (
@@ -230,7 +236,12 @@ export function useRestaurantSocket(): RestaurantSocketState {
   const placeOrder = useCallback(
     async (
       tableNumber: number,
-      items: Array<{ dishId: string; quantity: number; notes?: string }>,
+      items: Array<{
+        dishId: string;
+        quantity: number;
+        notes?: string;
+        serveCourse?: ServeCourse;
+      }>,
       isDrinkAddon = false,
     ): Promise<{ ok: true; order: Order } | { ok: false; error: string }> => {
       try {

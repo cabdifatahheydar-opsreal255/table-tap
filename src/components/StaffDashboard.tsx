@@ -683,6 +683,17 @@ export function StaffDashboard({
                                 {item.quantity}x
                               </span>
                               <span className="text-[#F8FAFC]">{item.name}</span>
+                              {item.serveCourse && (
+                                <span
+                                  className={`ml-2 text-[11px] font-semibold uppercase tracking-wide ${
+                                    item.serveCourse === 'starter'
+                                      ? 'text-emerald-300'
+                                      : 'text-[#D4AF37]'
+                                  }`}
+                                >
+                                  · {item.serveCourse === 'starter' ? 'Starter' : 'Main'}
+                                </span>
+                              )}
                               {item.notes && (
                                 <p className="text-xs text-amber-300 mt-0.5">Note: {item.notes}</p>
                               )}

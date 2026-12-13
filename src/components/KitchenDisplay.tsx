@@ -10,12 +10,14 @@ import {
   Flame,
   LayoutGrid,
   LogOut,
+  Printer,
   Timer,
   Volume2,
   VolumeX,
   Zap,
 } from 'lucide-react';
-import { playKitchenChime } from '../utils/kitchenChime';
+import { playKitchenChime, playThermalPrintSound } from '../utils/kitchenChime';
+import { ThermalTicketModal } from './ThermalTicketModal';
 import type { Order, OrderStatus, StaffSessionInfo } from '../shared/types';
 
 interface KitchenDisplayProps {
@@ -174,6 +176,8 @@ export function KitchenDisplay({
   const [highlightedTicketIds, setHighlightedTicketIds] = useState<
     Record<string, 'standard' | 'rush'>
   >({});
+  const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
+  const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
 
   // Track previously seen kitchen tickets so initial hydration never plays phantom chimes
   const initializedRef = useRef<boolean>(false);
@@ -334,8 +338,25 @@ export function KitchenDisplay({
     }, 4500);
   }
 
+  function handleOpenThermalPrint(order: Order) {
+    if (soundEnabled) {
+      playThermalPrintSound();
+    }
+    setPrintCounts((prev) => ({
+      ...prev,
+      [order.id]: (prev[order.id] ?? 0) + 1,
+    }));
+    setPrintingOrderId(order.id);
+  }
+
+  const activePrintingOrder = useMemo(
+    () => (printingOrderId ? orders.find((o) => o.id === printingOrderId) ?? null : null),
+    [orders, printingOrderId],
+  );
+
   return (
     <div className="min-h-screen bg-[#0B1120] text-[#F8FAFC]">
+      <div className={activePrintingOrder ? 'print:hidden' : ''}>
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 h-16 border-b border-white/[0.08] bg-[#0B1120]/95 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-8 px-6">
@@ -671,45 +692,135 @@ export function KitchenDisplay({
                       </div>
                     </div>
 
-                    {/* Dish Items */}
-                    <ul className="space-y-3">
-                      {order.items.map((item, idx) => (
-                        <li
-                          key={`${order.id}_${item.dishId}_${idx}`}
-                          className="flex items-start gap-3"
-                        >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B1120] border border-white/10 font-mono-tabular text-sm font-semibold text-[#D4AF37]">
-                            {item.quantity}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <p className="text-base font-medium text-[#F8FAFC] leading-snug">
-                                {item.name}
+                    {/* Dish Items (grouped by firing course when tagged) */}
+                    {order.items.some((item) => item.serveCourse) ? (
+                      <div className="space-y-4">
+                        {(
+                          [
+                            {
+                              key: 'starter',
+                              label: 'Course 1 · Starters Together',
+                              labelClass: 'text-emerald-300 border-emerald-500/30',
+                              items: order.items.filter((i) => i.serveCourse === 'starter'),
+                            },
+                            {
+                              key: 'main',
+                              label: 'Course 2 · Mains Together',
+                              labelClass: 'text-[#D4AF37] border-[#D4AF37]/30',
+                              items: order.items.filter((i) => i.serveCourse === 'main'),
+                            },
+                            {
+                              key: 'anytime',
+                              label: 'With Table · Anytime',
+                              labelClass: 'text-[#94A3B8] border-white/10',
+                              items: order.items.filter((i) => !i.serveCourse),
+                            },
+                          ] as const
+                        )
+                          .filter((group) => group.items.length > 0)
+                          .map((group) => (
+                            <div key={group.key} className="space-y-2.5">
+                              <p
+                                className={`border-b pb-1 text-[11px] font-semibold uppercase tracking-wider ${group.labelClass}`}
+                              >
+                                {group.label}
                               </p>
-                              {typeof item.prepMinutes === 'number' && (
-                                <span className="shrink-0 font-mono-tabular text-xs text-[#94A3B8]">
-                                  {item.prepMinutes}m
-                                </span>
+                              <ul className="space-y-2.5">
+                                {group.items.map((item, idx) => (
+                                  <li
+                                    key={`${order.id}_${group.key}_${item.dishId}_${idx}`}
+                                    className="flex items-start gap-3"
+                                  >
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B1120] border border-white/10 font-mono-tabular text-sm font-semibold text-[#D4AF37]">
+                                      {item.quantity}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-baseline justify-between gap-2">
+                                        <p className="text-base font-medium text-[#F8FAFC] leading-snug">
+                                          {item.name}
+                                        </p>
+                                        {typeof item.prepMinutes === 'number' && (
+                                          <span className="shrink-0 font-mono-tabular text-xs text-[#94A3B8]">
+                                            {item.prepMinutes}m
+                                          </span>
+                                        )}
+                                      </div>
+                                      {item.allergens.length > 0 && (
+                                        <p className="text-xs text-[#94A3B8] mt-0.5">
+                                          Allergens: {item.allergens.join(', ')}
+                                        </p>
+                                      )}
+                                      {item.notes && (
+                                        <p className="text-xs font-medium text-amber-300 mt-1">
+                                          Note: {item.notes}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <ul className="space-y-3">
+                        {order.items.map((item, idx) => (
+                          <li
+                            key={`${order.id}_${item.dishId}_${idx}`}
+                            className="flex items-start gap-3"
+                          >
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B1120] border border-white/10 font-mono-tabular text-sm font-semibold text-[#D4AF37]">
+                              {item.quantity}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <p className="text-base font-medium text-[#F8FAFC] leading-snug">
+                                  {item.name}
+                                </p>
+                                {typeof item.prepMinutes === 'number' && (
+                                  <span className="shrink-0 font-mono-tabular text-xs text-[#94A3B8]">
+                                    {item.prepMinutes}m
+                                  </span>
+                                )}
+                              </div>
+                              {item.allergens.length > 0 && (
+                                <p className="text-xs text-[#94A3B8] mt-0.5">
+                                  Allergens: {item.allergens.join(', ')}
+                                </p>
+                              )}
+                              {item.notes && (
+                                <p className="text-xs font-medium text-amber-300 mt-1">
+                                  Note: {item.notes}
+                                </p>
                               )}
                             </div>
-                            {item.allergens.length > 0 && (
-                              <p className="text-xs text-[#94A3B8] mt-0.5">
-                                Allergens: {item.allergens.join(', ')}
-                              </p>
-                            )}
-                            {item.notes && (
-                              <p className="text-xs font-medium text-amber-300 mt-1">
-                                Note: {item.notes}
-                              </p>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
 
-                  {/* Large Tactile Kitchen Action Buttons */}
-                  <div className="pt-3 border-t border-white/[0.08]">
+                  {/* Large Tactile Kitchen Action Buttons + Thermal Print Trigger */}
+                  <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenThermalPrint(order)}
+                        className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          (printCounts[order.id] ?? 0) > 0
+                            ? 'bg-[#0B1120] border-emerald-500/35 text-emerald-300 hover:border-emerald-400/60'
+                            : 'bg-[#0B1120] border-white/12 text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        <Printer className="h-3.5 w-3.5 text-[#D4AF37]" />
+                        <span>
+                          {(printCounts[order.id] ?? 0) > 0
+                            ? `Reprint Chit (#${printCounts[order.id]})`
+                            : 'Print Thermal Ticket'}
+                        </span>
+                      </button>
+                    </div>
+
                     {isQueued && (
                       <button
                         type="button"
@@ -756,6 +867,15 @@ export function KitchenDisplay({
           </div>
         )}
       </main>
+      </div>
+
+      <ThermalTicketModal
+        order={activePrintingOrder}
+        printCount={activePrintingOrder ? (printCounts[activePrintingOrder.id] ?? 1) : 1}
+        staffName={session.staffName}
+        onClose={() => setPrintingOrderId(null)}
+        onSimulateReprint={handleOpenThermalPrint}
+      />
     </div>
   );
 }

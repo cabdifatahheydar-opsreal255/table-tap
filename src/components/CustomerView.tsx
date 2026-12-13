@@ -21,7 +21,15 @@ import { AiWaiterSheet } from './AiWaiterSheet';
 import { CartAndUpsellSheet, type CartEntry } from './CartAndUpsellSheet';
 import { BillSplitModal } from './BillSplitModal';
 import { formatEuro, getCopy } from '../utils/i18n';
-import type { AppLang, Dish, DishCategory, Order, OrderStatus, TableInfo } from '../shared/types';
+import type {
+  AppLang,
+  Dish,
+  DishCategory,
+  Order,
+  OrderStatus,
+  ServeCourse,
+  TableInfo,
+} from '../shared/types';
 
 interface CustomerViewProps {
   tableNumber: number;
@@ -35,7 +43,12 @@ interface CustomerViewProps {
   onBackToHub: () => void;
   onPlaceOrder: (
     tableNumber: number,
-    items: Array<{ dishId: string; quantity: number; notes?: string }>,
+    items: Array<{
+      dishId: string;
+      quantity: number;
+      notes?: string;
+      serveCourse?: ServeCourse;
+    }>,
     isDrinkAddon?: boolean,
   ) => Promise<{ ok: true; order: Order } | { ok: false; error: string }>;
   onCallWaiter: (
@@ -85,6 +98,7 @@ export function CustomerView({
   const [detailNote, setDetailNote] = useState('');
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [cartBounceTick, setCartBounceTick] = useState(0);
 
   const quickDrinks = useMemo(() => menu.filter((d) => d.isQuickDrink), [menu]);
   const dailySpecials = useMemo(() => menu.filter((d) => d.isDailySpecial), [menu]);
@@ -129,6 +143,13 @@ export function CustomerView({
       return false;
     }
 
+    const defaultCourse: ServeCourse | undefined =
+      dish.category === 'entrees'
+        ? 'starter'
+        : dish.category === 'plats'
+          ? 'main'
+          : undefined;
+
     setCart((prev) => {
       const idx = prev.findIndex((item) => item.dish.id === dish.id);
       if (idx >= 0) {
@@ -140,8 +161,17 @@ export function CustomerView({
         };
         return next;
       }
-      return [...prev, { dish, quantity: 1, notes: notes?.trim() || undefined }];
+      return [
+        ...prev,
+        {
+          dish,
+          quantity: 1,
+          notes: notes?.trim() || undefined,
+          ...(defaultCourse ? { serveCourse: defaultCourse } : {}),
+        },
+      ];
     });
+    setCartBounceTick((t) => t + 1);
     return true;
   }
 
@@ -153,6 +183,7 @@ export function CustomerView({
         showToast(copy.maxStockToast(existing.dish.name, available));
         return;
       }
+      setCartBounceTick((t) => t + 1);
     }
     setCart((prev) =>
       prev
@@ -160,6 +191,14 @@ export function CustomerView({
           item.dish.id === dishId ? { ...item, quantity: item.quantity + delta } : item,
         )
         .filter((item) => item.quantity > 0),
+    );
+  }
+
+  function updateCartServeCourse(dishId: string, course: ServeCourse | undefined) {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.dish.id === dishId ? { ...item, serveCourse: course } : item,
+      ),
     );
   }
 
@@ -188,6 +227,7 @@ export function CustomerView({
       dishId: entry.dish.id,
       quantity: entry.quantity,
       notes: entry.notes,
+      ...(entry.serveCourse ? { serveCourse: entry.serveCourse } : {}),
     }));
     const res = await onPlaceOrder(tableNumber, payload, false);
     if (!res.ok) {
@@ -241,19 +281,48 @@ export function CustomerView({
             Table {tableNumber}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleCallWaiter()}
-            disabled={callingWaiter || isClosed}
-            className={`flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-              hasActiveAlert
-                ? 'bg-red-500/20 text-red-200 border border-red-500/40'
-                : 'bg-[#162036] text-[#F8FAFC] border border-white/10 hover:border-[#D4AF37]/50'
-            }`}
-          >
-            <BellRing className="h-3.5 w-3.5 text-[#D4AF37]" />
-            <span>{hasActiveAlert ? copy.waiterCalled : copy.callWaiter}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSheetMode('cart')}
+              aria-label={
+                cartItemCount > 0
+                  ? `${copy.orderCount} (${cartItemCount})`
+                  : copy.orderEmpty
+              }
+              className="relative flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#162036] border border-white/10 px-3 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50 transition-colors whitespace-nowrap"
+            >
+              <ShoppingBag className="h-4 w-4 text-[#D4AF37]" />
+              <span className="hidden sm:inline">{copy.orderCount}</span>
+              <span
+                key={`nav-cart-badge-${cartBounceTick}`}
+                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1.5 font-mono-tabular text-[11px] font-bold ${
+                  cartItemCount > 0
+                    ? 'bg-[#D4AF37] text-[#0B1120]'
+                    : 'bg-white/10 text-[#94A3B8]'
+                } ${cartBounceTick > 0 ? 'animate-cart-bounce' : ''}`}
+              >
+                {cartItemCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCallWaiter()}
+              disabled={callingWaiter || isClosed}
+              aria-label={hasActiveAlert ? copy.waiterCalled : copy.callWaiter}
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 sm:px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                hasActiveAlert
+                  ? 'bg-red-500/20 text-red-200 border border-red-500/40'
+                  : 'bg-[#162036] text-[#F8FAFC] border border-white/10 hover:border-[#D4AF37]/50'
+              }`}
+            >
+              <BellRing className="h-3.5 w-3.5 text-[#D4AF37]" />
+              <span className="hidden sm:inline">
+                {hasActiveAlert ? copy.waiterCalled : copy.callWaiter}
+              </span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -366,7 +435,17 @@ export function CustomerView({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-[#E2E8F0] font-medium">
-                          {order.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                          {order.items
+                            .map((i) => {
+                              const tag =
+                                i.serveCourse === 'starter'
+                                  ? ` [${copy.courseStarter}]`
+                                  : i.serveCourse === 'main'
+                                    ? ` [${copy.courseMain}]`
+                                    : '';
+                              return `${i.quantity}x ${i.name}${tag}`;
+                            })
+                            .join(', ')}
                         </span>
                         <span className="font-mono-tabular text-[#94A3B8]">
                           {formatEuro(order.total)}
@@ -665,9 +744,17 @@ export function CustomerView({
           >
             <span className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4" />
-              <span>
-                {cartItemCount > 0 ? `${copy.orderCount} (${cartItemCount})` : copy.orderEmpty}
-              </span>
+              <span>{cartItemCount > 0 ? copy.orderCount : copy.orderEmpty}</span>
+              {cartItemCount > 0 && (
+                <span
+                  key={`bar-cart-badge-${cartBounceTick}`}
+                  className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[#0B1120] px-1.5 font-mono-tabular text-xs font-bold text-[#D4AF37] ${
+                    cartBounceTick > 0 ? 'animate-cart-bounce' : ''
+                  }`}
+                >
+                  {cartItemCount}
+                </span>
+              )}
             </span>
             <span className="font-mono-tabular">{formatEuro(cartTotal)}</span>
           </button>
@@ -821,6 +908,7 @@ export function CustomerView({
         quickDrinks={quickDrinks}
         onClose={() => setSheetMode('closed')}
         onUpdateQty={updateCartQty}
+        onUpdateServeCourse={updateCartServeCourse}
         onSendToKitchen={handleSendToKitchen}
         onQuickAddDrink={handleQuickAddDrink}
       />
