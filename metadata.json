@@ -1,0 +1,6 @@
+{
+  "name": "TableTap",
+  "description": "Your waiter can't be at every table at once. Your website can. Full-stack QR restaurant ordering, AI waiter, Staff Dashboard, and Kitchen Display.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
